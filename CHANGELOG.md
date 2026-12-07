@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/ozgursntrk/ee471-cicd-playground/compare/v1.1.0...v2.0.0) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* Readme file changed major.
+
+* Merge pull request [#3](https://github.com/ozgursntrk/ee471-cicd-playground/issues/3) from ozgursntrk/break/readme-file-changed ([f1b608c](https://github.com/ozgursntrk/ee471-cicd-playground/commit/f1b608c3dbef223539ec1b1a10b114da64f77347))
+
+### Breaking Changes
+
+* Readme file changed major. ([c06d593](https://github.com/ozgursntrk/ee471-cicd-playground/commit/c06d59345156d5e9e20aed4e3905cddc1ffef2e7))
+
 ## [1.1.0](https://github.com/ozgursntrk/ee471-cicd-playground/compare/v1.0.1...v1.1.0) (2026-12-07)
 
 ### Features
