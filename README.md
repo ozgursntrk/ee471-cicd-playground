@@ -1,3 +1,4 @@
+<!-- This is a bug fix-->
 # EE 471 – Week 11: CI/CD playground
 
 The Django polls backend from Week 10, with three GitHub Actions pipelines:
