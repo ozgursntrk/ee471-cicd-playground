@@ -10,7 +10,6 @@ on:
 env:
   DEPLOY_DIR: C:\ee471-deploy           # the app runs from here, outside the runner's work folder
   PORT: "8000"
-  RUNNER_TRACKING_ID: ""                # lets the server keep running after the job ends
 
 jobs:
   deploy:
@@ -55,13 +54,18 @@ jobs:
           & "$env:DEPLOY_DIR\venv\Scripts\python.exe" manage.py seed_polls
 
       - name: Start the new version in the background
-        working-directory: ${{ env.DEPLOY_DIR }}\app
         run: |
-          Start-Process -FilePath "$env:DEPLOY_DIR\venv\Scripts\python.exe" `
-            -ArgumentList "manage.py", "runserver", "127.0.0.1:$env:PORT", "--noreload" `
-            -WorkingDirectory "$env:DEPLOY_DIR\app" -WindowStyle Hidden `
-            -RedirectStandardOutput "$env:DEPLOY_DIR\server.log" `
-            -RedirectStandardError "$env:DEPLOY_DIR\server.err.log"
+          # Windows ends every process a job step starts when the step finishes.
+          # Starting the server through WMI makes it independent of the runner, so it keeps running.
+          $python = "$env:DEPLOY_DIR\venv\Scripts\python.exe"
+          $log = "$env:DEPLOY_DIR\server.log"
+          $command = "cmd.exe /c `"`"$python`" manage.py runserver 127.0.0.1:$env:PORT --noreload > `"$log`" 2>&1`""
+          $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+            CommandLine      = $command
+            CurrentDirectory = "$env:DEPLOY_DIR\app"
+          }
+          if ($result.ReturnValue -ne 0) { Write-Host "Could not start the server"; exit 1 }
+          Write-Host "Server started (process $($result.ProcessId)), log: $log"
 
       - name: Check that the new version answers
         run: |
@@ -73,5 +77,5 @@ jobs:
               exit 0
             } catch { Start-Sleep -Seconds 2 }
           }
-          Write-Host "The server did not answer"; Get-Content "$env:DEPLOY_DIR\server.err.log" -Tail 30
+          Write-Host "The server did not answer"; Get-Content "$env:DEPLOY_DIR\server.log" -Tail 30
           exit 1
