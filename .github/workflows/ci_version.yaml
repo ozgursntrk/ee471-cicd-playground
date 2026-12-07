@@ -1,0 +1,46 @@
+name: CI Semantic Versioning
+
+# A merged pull request is also a push to main, so this covers both cases.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write       # push the release commit and the tag
+  issues: write         # semantic-release comments on released issues
+  pull-requests: write  # ... and pull requests
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full history (semantic-release needs all commits and tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js (runs semantic-release)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python (runs publish/bump_version.py)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install semantic-release and its plugins
+        run: >
+          npm install --no-save
+          semantic-release
+          @semantic-release/changelog
+          @semantic-release/exec
+          @semantic-release/git
+          conventional-changelog-conventionalcommits@9
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: npx semantic-release
