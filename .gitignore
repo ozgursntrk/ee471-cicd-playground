@@ -1,0 +1,12 @@
+# Python / Django
+__pycache__/
+*.pyc
+db.sqlite3
+cookies.txt
+.venv/
+venv/
+
+# Node (semantic-release is installed only inside the CI runner)
+node_modules/
+package-lock.json
+.ruff_cache/
