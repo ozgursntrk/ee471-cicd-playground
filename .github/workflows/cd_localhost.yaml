@@ -1,0 +1,77 @@
+name: CD Localhost
+
+# Runs after "CI Semantic Versioning" finishes on main; the job only deploys if it succeeded.
+on:
+  workflow_run:
+    workflows: ["CI Semantic Versioning"]
+    types: [completed]
+    branches: [main]
+
+env:
+  DEPLOY_DIR: C:\ee471-deploy           # the app runs from here, outside the runner's work folder
+  PORT: "8000"
+  RUNNER_TRACKING_ID: ""                # lets the server keep running after the job ends
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: self-hosted
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Pull the latest code from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Stop the running instance
+        run: |
+          $listeners = Get-NetTCPConnection -LocalPort $env:PORT -State Listen -ErrorAction SilentlyContinue
+          foreach ($c in $listeners) {
+            Write-Host "Stopping process $($c.OwningProcess) on port $env:PORT"
+            Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue
+          }
+          Start-Sleep -Seconds 2
+
+      - name: Copy the new version to the deploy folder (keeps the database)
+        run: |
+          New-Item -ItemType Directory -Force $env:DEPLOY_DIR | Out-Null
+          robocopy . "$env:DEPLOY_DIR\app" /MIR /XD .git .venv node_modules /XF db.sqlite3 /NFL /NDL /NJH
+          if ($LASTEXITCODE -ge 8) { exit 1 }   # robocopy: 0-7 = success
+          exit 0
+
+      - name: Install dependencies
+        run: |
+          if (-not (Test-Path "$env:DEPLOY_DIR\venv")) { python -m venv "$env:DEPLOY_DIR\venv" }
+          & "$env:DEPLOY_DIR\venv\Scripts\python.exe" -m pip install --upgrade pip --quiet
+          & "$env:DEPLOY_DIR\venv\Scripts\python.exe" -m pip install -r "$env:DEPLOY_DIR\app\requirements.txt" --quiet
+
+      - name: Apply database migrations (and add the sample poll on the first deploy)
+        working-directory: ${{ env.DEPLOY_DIR }}\app
+        run: |
+          & "$env:DEPLOY_DIR\venv\Scripts\python.exe" manage.py migrate --noinput
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & "$env:DEPLOY_DIR\venv\Scripts\python.exe" manage.py seed_polls
+
+      - name: Start the new version in the background
+        working-directory: ${{ env.DEPLOY_DIR }}\app
+        run: |
+          Start-Process -FilePath "$env:DEPLOY_DIR\venv\Scripts\python.exe" `
+            -ArgumentList "manage.py", "runserver", "127.0.0.1:$env:PORT", "--noreload" `
+            -WorkingDirectory "$env:DEPLOY_DIR\app" -WindowStyle Hidden `
+            -RedirectStandardOutput "$env:DEPLOY_DIR\server.log" `
+            -RedirectStandardError "$env:DEPLOY_DIR\server.err.log"
+
+      - name: Check that the new version answers
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          for ($i = 0; $i -lt 15; $i++) {
+            try {
+              $r = Invoke-WebRequest "http://127.0.0.1:$env:PORT/polls/" -UseBasicParsing -TimeoutSec 3
+              Write-Host "Version $version is running: HTTP $($r.StatusCode) on http://127.0.0.1:$env:PORT/polls/"
+              exit 0
+            } catch { Start-Sleep -Seconds 2 }
+          }
+          Write-Host "The server did not answer"; Get-Content "$env:DEPLOY_DIR\server.err.log" -Tail 30
+          exit 1
