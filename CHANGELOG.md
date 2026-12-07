@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.1](https://github.com/ozgursntrk/ee471-cicd-playground/compare/v2.0.0...v2.0.1) (2026-12-07)
+
+### Bug Fixes
+
+* clearer  version label on the polls page ([71f255f](https://github.com/ozgursntrk/ee471-cicd-playground/commit/71f255f9c90b49778dccf9bcdad53be2ff40da91))
+
 ## [2.0.0](https://github.com/ozgursntrk/ee471-cicd-playground/compare/v1.1.0...v2.0.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
