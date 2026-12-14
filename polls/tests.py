@@ -99,3 +99,8 @@ class HelloApiTests(TestCase):
         response = self.client.get("/api/hello/")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"error": "name parameter is required"})
+
+    def test_hello_rejects_post(self):
+        """A POST request returns 405."""
+        response = self.client.post("/api/hello/", {"name": "Ali"})
+        self.assertEqual(response.status_code, 405)
