@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.1.0](https://github.com/ozgursntrk/ee471-cicd-playground/compare/v2.0.1...v2.1.0) (2026-12-14)
+
+### Features
+
+* add hello api endpoint ([#5](https://github.com/ozgursntrk/ee471-cicd-playground/issues/5)) ([e9d27c9](https://github.com/ozgursntrk/ee471-cicd-playground/commit/e9d27c98296870b75f52075848d99eac1f5b44b4))
+
 ## [2.0.1](https://github.com/ozgursntrk/ee471-cicd-playground/compare/v2.0.0...v2.0.1) (2026-12-07)
 
 ### Bug Fixes
