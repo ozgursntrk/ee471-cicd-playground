@@ -83,3 +83,24 @@ class QuestionDetailViewTests(TestCase):
         url = reverse("polls:detail", args=(past_question.id,))
         response = self.client.get(url)
         self.assertContains(response, past_question.question_text)
+
+
+class HelloApiTests(TestCase):
+    """Tests for the GET /api/hello/ endpoint."""
+
+    def test_hello_with_name(self):
+        """A name returns a 200 greeting."""
+        response = self.client.get("/api/hello/", {"name": "Ali"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"message": "Hello, Ali!"})
+
+    def test_hello_without_name(self):
+        """A missing name returns a 400 error."""
+        response = self.client.get("/api/hello/")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"error": "name parameter is required"})
+
+    def test_hello_rejects_post(self):
+        """A POST request returns 405."""
+        response = self.client.post("/api/hello/", {"name": "Ali"})
+        self.assertEqual(response.status_code, 405)
